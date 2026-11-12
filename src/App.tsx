@@ -11,6 +11,7 @@ import { SeasonDock } from './components/SeasonDock';
 import { SettingsModal } from './components/SettingsModal';
 import { PhotoModal } from './components/PhotoModal';
 import { PHOTOS } from './constants/photos';
+import { TITLE_MENU, type TitleMenuItem } from './constants/titleMenu';
 import { SetupCard } from './components/SetupCard';
 import { TitleScreen } from './components/TitleScreen';
 import { TodoModal } from './components/TodoModal';
@@ -52,6 +53,7 @@ function RidingScreen() {
 
   // 화면 상태 (타이머와 상관없는 UI 상태라 여기에 둔다)
   const [setupOpen, setSetupOpen] = useState(false); // 출발 전: 타이틀 <-> 설정 카드
+  const [titleSel, setTitleSel] = useState<TitleMenuItem>('start'); // 첫 화면 메뉴에서 고른 줄
   const [panel, setPanel] = useState<Panel>(null); // 열린 팝업 창
   const [uiHidden, setUiHidden] = useState(false);
   const togglePanel = (p: Exclude<Panel, null>) => setPanel((cur) => (cur === p ? null : p));
@@ -85,9 +87,16 @@ function RidingScreen() {
           ? 'route'
           : 'all';
 
-  // Space: 지금 화면의 주 동작 하나
+  // 첫 화면 메뉴 누르기 (마우스, Space, Enter)
+  const activateTitle = (item: TitleMenuItem) => {
+    if (item === 'start') setSetupOpen(true);
+    else if (item === 'preview') togglePreview();
+    else setPanel('todo');
+  };
+
+  // Space: 지금 화면의 주 동작 하나 (첫 화면은 메뉴에서 고른 줄)
   const primaryAction = () => {
-    if (showTitle) setSetupOpen(true);
+    if (showTitle) activateTitle(titleSel);
     else if (isSetup || (state.phase === 'focus' && state.status === 'idle')) startRide();
     else if (running && state.phase !== 'lapse') timer.pause();
     else if (state.status === 'paused') timer.resume();
@@ -116,6 +125,21 @@ function RidingScreen() {
       if (code === 'KeyM') {
         if (!previewDisabled) togglePreview();
         return;
+      }
+
+      // 첫 화면 메뉴: 위아래 화살표로 고르고 Enter로 누르기 (Space도 고른 줄을 누른다)
+      if (showTitle && !uiHidden) {
+        if (code === 'ArrowUp' || code === 'ArrowDown') {
+          e.preventDefault();
+          const i = TITLE_MENU.indexOf(titleSel) + (code === 'ArrowDown' ? 1 : -1);
+          setTitleSel(TITLE_MENU[(i + TITLE_MENU.length) % TITLE_MENU.length]); // 끝에서 처음으로 돌아간다
+          return;
+        }
+        if (code === 'Enter' || code === 'NumpadEnter') {
+          e.preventDefault(); // 포커스된 버튼이 한 번 더 눌리지 않게
+          activateTitle(titleSel);
+          return;
+        }
       }
 
       if (code === 'Space') {
@@ -227,11 +251,7 @@ function RidingScreen() {
       />
 
       {showTitle && !uiHidden && (
-        <TitleScreen
-          onStart={() => setSetupOpen(true)}
-          onPreview={togglePreview}
-          onTodo={() => setPanel('todo')}
-        />
+        <TitleScreen selected={titleSel} onSelect={setTitleSel} onActivate={activateTitle} />
       )}
 
       {showRoute && <RouteBar cameraX={view.cameraX} toBanpo={view.toBanpo} />}
