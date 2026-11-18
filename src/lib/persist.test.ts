@@ -16,12 +16,12 @@ const rec = (id: string): HistoryRecord => ({
 });
 
 describe('parsePrefs', () => {
-  it('저장된 게 없으면 기본값 (여름이라 흩날림 꺼짐)', () => {
+  it('저장된 게 없으면 기본값 (가을, 낙엽 흩날림, 현재 시각 하늘)', () => {
     expect(parsePrefs(undefined)).toEqual({
       settings: { focusMin: 30, breakMin: 5, cycles: 4 },
-      theme: 'summer',
-      effects: false,
-      skyMode: 'flow',
+      theme: 'autumn',
+      effects: true,
+      skyMode: 'real',
       skyPreset: 'night',
       autoStart: true,
     });
@@ -42,9 +42,9 @@ describe('parsePrefs', () => {
 
   it('모르는 값은 기본값 (흩날림이 없으면 계절 기본값)', () => {
     const p = parsePrefs({ theme: 'rainy', skyMode: 1, settings: 'x' });
-    expect(p.theme).toBe('summer');
-    expect(p.skyMode).toBe('flow');
-    expect(parsePrefs({ theme: 'autumn' }).effects).toBe(true);
+    expect(p.theme).toBe('autumn');
+    expect(p.skyMode).toBe('real');
+    expect(parsePrefs({ theme: 'summer' }).effects).toBe(false); // 흩날림이 없으면 계절 기본값
   });
 });
 

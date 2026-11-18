@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlphaSpeed } from './components/AlphaSpeed';
 import { FinishCard } from './components/FinishCard';
 import { FocusHud } from './components/FocusHud';
@@ -20,6 +20,7 @@ import { TopBar } from './components/TopBar';
 import { useKeyboard } from './hooks/useKeyboard';
 import { useNow } from './hooks/useNow';
 import { usePreview } from './hooks/usePreview';
+import { idleRide } from './lib/idleRide';
 import { skyFor } from './lib/sky';
 import { SceneCanvas } from './scene/SceneCanvas';
 import { derive } from './state/derive';
@@ -69,6 +70,12 @@ function RidingScreen() {
   const togglePreview = () => (previewing ? pv.close() : pv.open(d.toBanpo));
 
   const isSetup = state.phase === 'setup';
+  // 출발 전 배경에서 자전거가 혼자 달리기 시작한 시각 (출발 전 화면에 들어올 때마다 여의나루부터)
+  // 캔버스가 매 프레임 읽기만 하는 값이라 ref (바뀌어도 다시 그릴 필요가 없다)
+  const idleFrom = useRef(0);
+  useEffect(() => {
+    if (isSetup) idleFrom.current = Date.now();
+  }, [isSetup]);
   const done = state.phase === 'done';
   const showTitle = isSetup && !setupOpen && !previewing;
   const startRide = () => {
@@ -218,6 +225,8 @@ function RidingScreen() {
               }
             : {
                 ...d,
+                // 출발 전(첫 화면, 출발 카드): 자전거가 혼자 여의나루 -> 반포를 달린다
+                ...(isSetup ? idleRide(t - idleFrom.current) : null),
                 // 하늘: 흐름이면 타이머 값 그대로, 고정이면 고른 하늘, 실제 시간이면 지금 시각(매 프레임 읽음)
                 skyT: skyFor(timer.skyMode, timer.skyPreset, d.skyT, t),
                 labels,

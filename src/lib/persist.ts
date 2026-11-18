@@ -37,7 +37,7 @@ export function parsePrefs(raw: unknown): Prefs {
   const r = isObj(raw) ? raw : {};
   const s = isObj(r.settings) ? r.settings : {};
   const base = initState().settings;
-  const theme = oneOf(r.theme, THEMES, 'summer');
+  const theme = oneOf(r.theme, THEMES, 'autumn');
   return {
     settings: {
       focusMin: snap(Number(s.focusMin), SETTING_LIMITS.focusMin, base.focusMin),
@@ -46,7 +46,7 @@ export function parsePrefs(raw: unknown): Prefs {
     },
     theme,
     effects: typeof r.effects === 'boolean' ? r.effects : effectsDefault(theme),
-    skyMode: oneOf(r.skyMode, SKY_MODES, 'flow'),
+    skyMode: oneOf(r.skyMode, SKY_MODES, 'real'),
     skyPreset: oneOf(r.skyPreset, SKY_PRESETS, 'night'),
     autoStart: typeof r.autoStart === 'boolean' ? r.autoStart : true,
   };
