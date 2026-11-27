@@ -1,32 +1,144 @@
-# React + TypeScript + Vite
+# Yeoui to Banpo
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+> 한강을 달리는 집중 타이머 - 여의도에서 반포까지
 
-Currently, two official plugins are available:
+집중 타이머를 한강 자전거 라이딩으로 표현한 웹 서비스입니다.
+집중하는 동안 자전거가 여의나루에서 반포까지 6.8km를 달리고, 남은 시간에 따라 하늘이 낮에서 밤으로 바뀝니다.
+반포행 코스에서는 반포 달빛무지개분수, 여의도행 코스에서는 여의도 불꽃축제가 기다립니다.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+2026년 10월부터 시작하여, 현재까지도 진행중인 취미 프로젝트입니다.
 
-## React Compiler
+**배포:** https://shcs0113.github.io/Yeoui-To-Banpo/
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 주요 기능
 
-## Expanding the Oxlint configuration
+### 집중(라이딩) 타이머
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+- 집중 1회 = 한 구간. 여의도 -> 반포, 반포 -> 여의도를 번갈아 달립니다
+- 집중 30~60분, 휴식 5~30분, 최대 10사이클 설정
+- 일시정지, 구간 포기(두 번 눌러 확인), 휴식 건너뛰기
+- 상단 진행 바에 현재 거리와 다음 대교까지 남은 거리 표시
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+### 한강 풍경
+
+- Canvas로 그린 2.5D 한강: 마포·원효·한강·동작·반포대교, 한강철교와 열차, 강변북로 차량, 한강버스
+- 하늘 시간대: **흐름**(타이머에 맞춰 낮 -> 밤), **현재 시각**, **고정**(낮·노을·밤·새벽)
+- 봄·여름·가을·겨울 테마와 흩날림 효과(벚꽃, 비, 낙엽, 눈)
+- 다리 이름표를 누르면 직접 답사하며 찍은 사진이 나타남
+
+### 코스 미리보기
+
+- 출발 전에 코스 전체를 둘러보는 모드
+- 자동 주행, 다리 번호로 바로 이동, 좌우 화살표로 이동
+
+### 할 일 & 작업 기록
+
+- 주행 중에도 열어 보고 체크할 수 있는 할 일 목록
+- 집중 기록(최근 1000개)과 완주 통계
+
+### 저장
+
+- 설정, 작업 기록, 할 일, 진행 중인 주행을 localStorage에 저장
+- 새로고침하거나 창을 닫았다 열어도 진행 중이던 주행이 **일시정지 상태**로 이어집니다
+
+### 반응형
+
+- 데스크톱부터 작은 스마트폰 화면까지 대응
+- 모바일에서는 하단 시계와 버튼을 잔디 영역 크기에 맞춰 축소
+
+## 단축키
+
+`Space` | 시작 / 일시정지 (미리보기에서는 자동 주행)
+`M` | 코스 미리보기 열기·닫기
+`H`
+`U`
+`Esc`
+`&uarr;` `&darr;` `Enter` | 첫 화면 메뉴 선택
+`&larr;` `&rarr;` (`Shift`로 빠르게) | 미리보기에서 코스 이동
+`1` ~ `9` | 미리보기에서 지점으로 이동
+
+## 기술 스택
+
+UI | React 19, TypeScript, Tailwind CSS v4
+그래픽 | Canvas 2D API
+빌드 | Vite
+테스트 | Vitest
+품질 | Oxlint, Prettier
+배포 | GitHub Actions -> GitHub Pages
+
+## 설계 포인트
+
+**끝나는 시각 기준 타이머**
+남은 시간을 1초씩 빼는 대신 `endAt`(끝나는 시각)을 저장하고 매 프레임 `endAt - now`로 계산합니다.
+브라우저가 백그라운드 탭의 타이머를 늦춰도 시간이 밀리지 않습니다.
+
+**상태와 화면의 분리**
+타이머는 순수 reducer(`timerReducer`)로, 화면에 필요한 값(진행률, 카메라 위치, 하늘)은 `derive`로 계산합니다.
+Canvas는 매 프레임 이 값을 읽어서 그리기만 하므로 React 리렌더 없이 60fps로 움직입니다.
+
+**2.5D 투영**
+3D 라이브러리 없이 원근 투영, 근평면 클리핑, 화면 밖 컬링을 구현하고 레이어(하늘 > 산 > 도시 > 강 > 교각 > 자전거길) 순서로 그립니다.
+
+**저장 데이터 검증**
+localStorage 값은 언제든 깨지거나 예전 형식일 수 있어서, 읽을 때 항목마다 검증하고 이상한 값은 기본값으로 바꿉니다.
+
+## 폴더 구조
+
+```
+src/
+├─ state/       타이머 reducer, derive, Context (Timer, Todo)
+├─ scene/       Canvas 렌더링: 투영, 조명, 레이아웃
+│  └─ layers/   하늘, 산, 도시, 강, 다리, 자전거, 계절 효과 등
+├─ components/  화면 UI (타이틀, 상단 바, 시계, 모달 등)
+│  └─ ui/       공통 부품 (GlassPanel, PillButton, Segmented 등)
+├─ lib/         순수 함수 (경로, 하늘, 기록, 할 일, 저장)
+├─ hooks/       키보드, 미디어 쿼리, 미리보기
+└─ constants/   코스(다리 위치), 테마, 사진
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## 개발 과정
+
+### 1. 타이머 로직
+
+- Vite + React + TypeScript 세팅
+- Claude Opus 5.5 에이전트 활용 (시안 확인 > 코드 입력 > 테스트 > 커밋)
+- 화면 없이 타이머 reducer부터 작성: 시작·일시정지 -> 집중·휴식 전환 -> 포기·건너뛰기
+
+### 2. 한강 그리기
+
+- 원근 투영과 클리핑을 구현한 뒤 하늘 -> 산·도시·강 -> 교각 -> 자전거길 순서로 레이어를 쌓음
+- 여의도 불꽃축제, 반포 달빛무지개분수 연출
+
+### 3. 직접 답사
+
+- 여의나루에서 반포까지 코스를 실제로 자전거로 달리며 마포대교, 원효대교, 한강철교, 한강대교, 동작대교, 반포대교를 사진 18장으로 기록
+- 답사 사진을 보며 다리 6개의 교각 모양, 아치, 색을 실제에 가깝게 다시 디자인
+- 답사 사진은 앱에도 넣어, 다리 이름표를 누르면 볼 수 있는 이스터에그로 활용
+
+### 4. 테마와 미리보기
+
+- 봄·여름·가을·겨울 테마와 흩날림 효과, 코스 미리보기 모드
+- GitHub Actions로 테스트 통과 시 자동 배포
+
+### 5. 피드백 수용
+
+- 지인들에게 배포판을 공유해 피드백 수집
+- 피드백 반영: 각종 버그, 시간대 선택, 할 일 목록, 진행 상황 저장
+- 모바일 화면, Safari, macOS 글꼴 등 기기별 화면 문제 수정
+
+## AI 에이전트 활용
+
+AI 에이전트(Opus 5.5)를 페어 프로그래머로 두고, 결정과 구현은 직접 하는 방식
+
+### 작업 방식
+
+1. **기획·결정은 직접:** 어떤 기능을 넣을지, UI를 어떻게 바꿀지는 직접 정하고 요청
+2. **시안 먼저:** 에이전트가 격리된 환경에서 구현해 실제 화면 스크린샷으로 시안 제시
+   - 여러 안을 나란히 비교하며 직접 고르고 수정 요청
+3. **검증:** 타입 체크, 린트, 테스트를 직접 돌린 뒤 커밋
+   - 에이전트는 파일 내용을 비교해 시안과 같은지만 확인
+
+### 원칙
+
+- **레포 권한은 읽기 전용:** 에이전트는 레포를 읽기만 하고, 파일 수정과 커밋, 푸시는 직접 함
+- **실제 환경 기준으로 검증:** 시안은 실제 쓰이는 상황(주행 중 화면, 모바일 크기, macOS 글꼴)에서 확인
